@@ -249,6 +249,9 @@ async function main() {
   apply(host.ctx, {});
   assert.equal(host.routes.length, 4, 'status / runs / events / config routes registered');
   assert.deepEqual(host.routes.map((r) => r.path).sort(), [STATUS, RUNS, EVENTS, CONFIG].sort());
+  // The host gate only admits the desktop session credential in dsh 0.3; each
+  // handler authorizes the bridge token itself, so the routes must opt out.
+  assert.deepEqual(host.routes.map((r) => r.auth), ['anonymous', 'anonymous', 'anonymous', 'anonymous']);
   const bridge = JSON.parse(fs.readFileSync(bridgeFilePath(), 'utf8'));
   assert.equal(bridge.port, 18999);
   assert.equal(bridge.pid, process.pid);

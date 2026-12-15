@@ -168,8 +168,12 @@ export function apply(ctx, rawConfig) {
       { path: EVENTS_PATH, handler: (req, res) => handleEvents(req, res, liveState(state)) },
       { path: CONFIG_PATH, handler: (req, res) => handleConfig(req, res, liveState(state), reloadConfig) },
     ];
+    // The host's own gate (`auth: 'required'`, the default) only admits the
+    // desktop session credential in 0.3 — not the bridge token this plugin
+    // hands to `dshx`. Every handler authorizes the bearer token itself, so the
+    // host gate is redundant here and would reject all non-renderer callers.
     const disposers = routes.map((route) =>
-      webServer.register({ kind: 'exact', path: route.path, handler: route.handler }),
+      webServer.register({ kind: 'exact', path: route.path, auth: 'anonymous', handler: route.handler }),
     );
     globalThis[RUNTIME] = {
       state,
@@ -568,13 +572,18 @@ async function startRun(ctx, state, config, request) {
     // `sessionController.prompt(request, signal)` is the Remote entry: its
     // second argument is an AbortSignal, not a message source. It builds the
     // user-rpc source itself from request.requestId.
+    //
+    // `mode` is the delivery mode: `steer` interrupts the live turn, `queue`
+    // waits for it (dsh 0.3 renamed the second arm from `followup` to `queue`;
+    // both reach `agent.followup`, the renamed one is the only one the request
+    // type accepts).
     const requestId = randomUUID();
     await controller.prompt(
       {
         sessionId,
         requestId,
         content: [{ type: 'text', text: request.task }],
-        mode: request.steer === true ? 'steer' : 'followup',
+        mode: request.steer === true ? 'steer' : 'queue',
       },
       new AbortController().signal,
     );
@@ -647,7 +656,9 @@ function stopRun(ctx, state, run) {
   try {
     const cancelled = ctx.sessionController?.cancel?.({ sessionId: run.sessionId });
     if (cancelled === undefined) {
-      ctx.agents?.get?.(run.sessionId)?.cancel?.('user-cancel');
+      // dsh 0.3 takes a structured cause (`{ kind: 'user' }`); the string form
+      // reaches the loop's `assertNever` and throws while closing the turn.
+      ctx.agents?.get?.(run.sessionId)?.cancel?.({ kind: 'user' });
     } else if (typeof cancelled.catch === 'function') {
       // cancel() is a Remote method and returns a promise; a late rejection
       // must not turn into an unhandled rejection in the host.

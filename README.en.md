@@ -119,7 +119,7 @@ The same page shows bridge state: online, running, total runs, 429 retries, pid 
 
 ## HTTP API
 
-Loopback only. Everything needs `Authorization: Bearer <token>` unless noted; the token sits in `<DSH_HOME>/storages/dsh-exec.json` (mode 0600) and never reaches the renderer.
+Loopback only. Everything needs `Authorization: Bearer <token>` unless noted; the token sits in `<DSH_HOME>/storages/dsh-exec.json` (mode 0600) and never reaches the renderer. Since dsh 0.3 the host's own route gate (`auth: 'required'`) only admits the desktop session credential, so these four routes register as `anonymous` at the host layer and the plugin performs the actual authorization — a request without the token still gets nothing.
 
 | Route | Method | Purpose |
 |---|---|---|
@@ -165,7 +165,7 @@ Read it with `dshx --status` (`lastExit`). `TerminateProcess` cannot name the ki
 
 ## Known limits
 
-- **Desktop profile only.** `sessionController` / `workspaceRegistry` / `webServer` / `agents` are not documented plugin APIs; the web, headless and acp profiles do not compose them, and the plugin then stays quietly inactive. They can break across versions, so `engines.dsh` only declares the range this was verified against (`0.2.x`).
+- **Desktop profile only.** `sessionController` / `workspaceRegistry` / `webServer` / `agents` are not documented plugin APIs; the web, headless and acp profiles do not compose them, and the plugin then stays quietly inactive. They can break across versions, so `engines.dsh` only declares the range this was verified against (`0.3.x`, currently `0.3.0-rc.2`).
 - The event stream is in-memory with a bounded buffer (`maxEventBuffer`). Reconnect with `since` before it rolls over.
 - `stop` asks the agent to cancel; a step already in flight may finish first.
 - The desktop app must be running; there is no headless fallback.

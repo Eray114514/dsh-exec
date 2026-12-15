@@ -120,6 +120,8 @@ dsh --profile web      --dump-config | grep preset   # agent-preset-registry 在
 ## HTTP API
 
 全部走回环地址；除标注外需要 `Authorization: Bearer <token>`（token 在 `<DSH_HOME>/storages/dsh-exec.json`，权限 0600，从不进入渲染进程）。
+DSH 0.3 起 host 自身的路由门（`auth: 'required'`）只认桌面会话凭据，所以这四个路由在 host 层
+标记为 `anonymous`，实际鉴权由插件自己完成 —— 没有 token 的请求同样拿不到数据。
 
 | 路由 | 方法 | 用途 |
 |---|---|---|
@@ -165,7 +167,7 @@ host 会在 `<DSH_HOME>/storages/` 写两个文件：
 
 ## 已知边界
 
-- **只有 desktop profile 有这些服务。** `sessionController` / `workspaceRegistry` / `webServer` / `agents` 不是文档化的插件 API；web / headless / acp profile 里它们不存在，插件会安静地不激活。跨版本可能碎，`engines.dsh` 只声明验证过的范围（`0.2.x`）。
+- **只有 desktop profile 有这些服务。** `sessionController` / `workspaceRegistry` / `webServer` / `agents` 不是文档化的插件 API；web / headless / acp profile 里它们不存在，插件会安静地不激活。跨版本可能碎，`engines.dsh` 只声明验证过的范围（`0.3.x`，当前实测 `0.3.0-rc.2`）。
 - 事件流在内存里，有上限（`maxEventBuffer`）。缓冲滚掉之前用 `since` 重连。
 - `stop` 是请求取消；已经在飞的一步可能先跑完。
 - 桌面端必须运行，没有 headless 兜底。
