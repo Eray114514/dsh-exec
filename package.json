@@ -52,7 +52,7 @@
   ],
   "engines": {
     "node": ">=22",
-    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0 || ^0.4.0-alpha.1"
   },
   "scripts": {
     "test": "node tests/offline.cjs && node tests/client.cjs"
