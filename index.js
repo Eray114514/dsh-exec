@@ -617,9 +617,22 @@ async function resolveWorkspaceId(ctx, config, cwd) {
     canonical = path.resolve(cwd);
   }
   const wanted = normalizePath(canonical);
-  const existing = (registry.list?.() ?? []).find(
-    (workspace) => normalizePath(workspace.path) === wanted,
-  );
+  // dsh 0.4 moved the workspace storage domain to version 3: `Workspace.path`
+  // is gone and the registry indexes workspaces by their default environment's
+  // main directory. `resolveByPath` is the supported lookup there; the path
+  // match stays as a fallback on older runtimes.
+  let existing;
+  if (typeof registry.resolveByPath === 'function') {
+    try {
+      existing = await registry.resolveByPath(canonical);
+    } catch {
+      existing = undefined;
+    }
+  } else {
+    existing = (registry.list?.() ?? []).find(
+      (workspace) => workspace.path !== undefined && normalizePath(workspace.path) === wanted,
+    );
+  }
   if (existing !== undefined) return existing.id;
   if (!config.autoCreateWorkspace || typeof registry.create !== 'function') return undefined;
   const created = await registry.create(canonical, path.basename(canonical) || canonical);
@@ -637,9 +650,11 @@ async function ensureRegistered(ctx, config, sessionId, cwd) {
     } catch {
       canonical = path.resolve(cwd);
     }
-    const workspace = (registry.list?.() ?? []).find(
-      (item) => normalizePath(item.path) === normalizePath(canonical),
-    );
+    const workspace = typeof registry.resolveByPath === 'function'
+      ? await registry.resolveByPath(canonical)
+      : (registry.list?.() ?? []).find(
+          (item) => item.path !== undefined && normalizePath(item.path) === normalizePath(canonical),
+        );
     const target = workspace ?? (config.autoCreateWorkspace
       ? await registry.create(canonical, path.basename(canonical) || canonical)
       : undefined);
