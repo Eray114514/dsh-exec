@@ -165,7 +165,7 @@ Read it with `dshx --status` (`lastExit`). `TerminateProcess` cannot name the ki
 
 ## Known limits
 
-- **Desktop profile only.** `sessionController` / `workspaceRegistry` / `webServer` / `agents` are not documented plugin APIs; the web, headless and acp profiles do not compose them, and the plugin then stays quietly inactive. They can break across versions, so `engines.dsh` only declares the range this was verified against (`0.3.x`, currently `0.3.0-rc.2`).
+- **Desktop profile only.** `sessionController` / `workspaceRegistry` / `webServer` / `agents` are not documented plugin APIs; the web, headless and acp profiles do not compose them, and the plugin then stays quietly inactive. They can break across versions, so `engines.dsh` only declares the range this was verified against (`0.3.x` and the `0.4.x` prerelease line, verified on `0.3.0-rc.2` and `0.4.0-rc.1`).
 - The event stream is in-memory with a bounded buffer (`maxEventBuffer`). Reconnect with `since` before it rolls over.
 - `stop` asks the agent to cancel; a step already in flight may finish first.
 - The desktop app must be running; there is no headless fallback.

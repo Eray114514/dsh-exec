@@ -167,7 +167,7 @@ host 会在 `<DSH_HOME>/storages/` 写两个文件：
 
 ## 已知边界
 
-- **只有 desktop profile 有这些服务。** `sessionController` / `workspaceRegistry` / `webServer` / `agents` 不是文档化的插件 API；web / headless / acp profile 里它们不存在，插件会安静地不激活。跨版本可能碎，`engines.dsh` 只声明验证过的范围（`0.3.x`，当前实测 `0.3.0-rc.2`）。
+- **只有 desktop profile 有这些服务。** `sessionController` / `workspaceRegistry` / `webServer` / `agents` 不是文档化的插件 API；web / headless / acp profile 里它们不存在，插件会安静地不激活。跨版本可能碎，`engines.dsh` 只声明验证过的范围（`0.3.x` 与 `0.4.x` 预发布线，实测 `0.3.0-rc.2` 与 `0.4.0-rc.1`）。
 - 事件流在内存里，有上限（`maxEventBuffer`）。缓冲滚掉之前用 `since` 重连。
 - `stop` 是请求取消；已经在飞的一步可能先跑完。
 - 桌面端必须运行，没有 headless 兜底。

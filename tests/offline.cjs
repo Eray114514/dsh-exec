@@ -511,6 +511,53 @@ async function main() {
   /* -------------------------------------------------------------- teardown */
   host.ctx.dispose();
   assert.equal(fs.existsSync(bridgeFilePath()), false, 'bridge file removed on dispose');
+
+  /* ------------------------------------- dsh 0.4 workspace storage v3 lookup */
+  // v3 removes `Workspace.path` and exposes `resolveByPath()` (async, rejects on
+  // a missing directory). Both new-session lookup and resume attach must use it.
+  {
+    const v3 = fakeHost();
+    const attached = [];
+    const v3Workspace = {
+      id: 'ws-v3',
+      sessionIds: [],
+      async attachSession(id) {
+        attached.push(id);
+        this.sessionIds.push(id);
+      },
+    };
+    v3.ctx.workspaceRegistry = {
+      list: () => { throw new Error('v3 lookup must not rely on Workspace.path from list()'); },
+      resolveByPath: async () => v3Workspace,
+      create: async () => { throw new Error('existing workspace must be reused'); },
+    };
+    apply(v3.ctx, {});
+    const v3Runs = v3.routes.find((r) => r.path === RUNS).handler;
+    const v3Auth = { authorization: `Bearer ${JSON.parse(fs.readFileSync(bridgeFilePath(), 'utf8')).token}` };
+
+    let req = new FakeReq('POST', RUNS, { task: 'v3 new', cwd: 'D:\\repo' }, v3Auth);
+    let res = new FakeRes();
+    await v3Runs(req, res);
+    assert.equal(res.statusCode, 202, res.body);
+    assert.equal(v3.calls.create[0].workspaceId, 'ws-v3', 'v3 resolves workspace via resolveByPath');
+
+    req = new FakeReq('POST', RUNS, { task: 'v3 resume', sessionId: 'session-v3-old', cwd: 'D:\\repo' }, v3Auth);
+    res = new FakeRes();
+    await v3Runs(req, res);
+    assert.equal(res.statusCode, 202, res.body);
+    assert.deepEqual(attached, ['session-v3-old'], 'v3 resume attaches via resolveByPath');
+
+    // A missing directory makes resolveByPath reject; resume must not throw unhandled.
+    v3.ctx.workspaceRegistry.resolveByPath = async () => { throw new Error('ENOENT: missing directory'); };
+    req = new FakeReq('POST', RUNS, { task: 'v3 missing dir', sessionId: 'session-v3-missing', cwd: 'D:\\repo' }, v3Auth);
+    res = new FakeRes();
+    await v3Runs(req, res);
+    assert.equal(res.statusCode, 202, res.body);
+
+    v3.ctx.dispose();
+    assert.equal(fs.existsSync(bridgeFilePath()), false, 'v3 bridge file removed on dispose');
+  }
+
   fs.rmSync(HOME, { recursive: true, force: true });
 
   console.log('OK: dsh-exec offline assertions passed');
